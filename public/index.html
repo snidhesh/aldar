@@ -376,6 +376,8 @@ body { background-color: var(--green); background-image: var(--texture); backgro
 .expect { list-style: none; margin: -12px 0 0; padding: 0; display: grid; justify-items: center; max-width: 34ch; font-size: 14.5px; line-height: 1.45; color: var(--ivory); }
 .expect li { padding: 10px 6px; text-wrap: balance; }
 .expect li + li { border-top: 1px solid rgba(205,185,143,0.3); }
+.when { scroll-margin-top: 28px; }
+.when:focus { outline: none; }
 .invite-tag { margin: -18px 0 0; font-family: var(--font-display); font-style: italic; font-size: clamp(17px, 2vw, 22px); line-height: 1.4; color: var(--mist); text-wrap: balance; }
 
 
@@ -994,7 +996,7 @@ body.cel-on { overflow: hidden; }
       <p class="cd-done" hidden></p>
     </div>
 
-    <div class="when" id="details">
+    <div class="when" id="details" tabindex="-1">
       <div class="when-cal" aria-label="Saturday 12 December 2026">
         <span class="when-day">Saturday</span>
         <span class="when-date">12</span>
@@ -1341,9 +1343,27 @@ document.querySelectorAll("[data-doors]").forEach(function (wrap) {
   function apply(instant) {
     var h = hashName(), i = doorIndex(h);
     if (!h) { hideSheet(); showSplash(); return; }
+    /* Arriving at the form straight from the opening screen (its RSVP button, or a link that opens at the form). */
+    var fromOpening = !splash.classList.contains("leaving");
     hideSplash(instant);
     if (i >= 0) showSheet(i); else hideSheet();
-    if (h === "rsvp") {
+    if (h === "rsvp" && fromOpening) {
+      /* These guests have not seen the invitation, so they land on the date, venue and map, with the form right
+         below. The cursor is not put in the form, so a phone's keyboard does not cover what they came to see. */
+      var details = document.getElementById("details");
+      details.scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
+      setTimeout(function () { details.focus({ preventScroll: true }); }, 500);
+      /* A link that opens at the form: the browser jumps to the form by itself, and the pictures above are still
+         loading and push everything down. Once the page has finished loading, go to the right place again, unless
+         the guest has already started moving around. */
+      if (instant && document.readyState !== "complete") {
+        var moved = false;
+        ["touchstart", "wheel", "keydown"].forEach(function (ev) { window.addEventListener(ev, function () { moved = true; }, { once: true, passive: true }); });
+        window.addEventListener("load", function () {
+          setTimeout(function () { if (!moved && hashName() === "rsvp") details.scrollIntoView({ block: "start" }); }, 80);
+        }, { once: true });
+      }
+    } else if (h === "rsvp") {
       document.querySelector(".card").scrollIntoView({ behavior: instant ? "auto" : "smooth", block: "start" });
       setTimeout(function () { document.getElementById("first").focus({ preventScroll: true }); }, 500);
     }
