@@ -1203,7 +1203,8 @@ var CONFIG = {
 
 /* Counts the steps a visitor takes (opened the page, went in, started the form, sent it), so we can see where
    people stop. Nothing is stored on the device, there are no cookies, and nothing typed into the form is sent:
-   only the step, a random number for this one page view, the agent code and the campaign source from the address. */
+   only the step, a random number for this one page view, and the agent code, partner name and campaign source
+   from the address. The numbers are read back with: node scripts/link-report.js */
 var track = (function () {
   var id = Math.random().toString(36).slice(2, 10), sent = {}, q = {}, from = "";
   try { new URLSearchParams(window.location.search).forEach(function (v, k) { q[k] = v; }); } catch (e) { /* optional */ }

@@ -1,13 +1,13 @@
 /*
  * Step counter: the page tells this function which step a visitor reached (opened the page, went in, started
  * the form, sent it), and it writes one line to the function log. Nothing else is stored, and nothing a guest
- * types is ever sent here. Reading the numbers back:
+ * types is ever sent here. Reading the numbers back, as a table with one row per link:
  *
- *   vercel logs --scope blackoak-projects --environment production --since 24h -n 2000 -j
+ *   node scripts/link-report.js
  *
- * and count the "[funnel]" lines by step. Each line looks like:
+ * Each line looks like:
  *
- *   [funnel] step=view detail=opening id=k3j2x9qa ref=- partner=nawy src=instagram app=instagram device=phone
+ *   [funnel] step=view detail=opening id=k3j2x9qa ref=- partner=nawy src=instagram app=instagram device=phone v=3fa9c1d2e0
  *
  *   step     view, enter, rsvp_click, door, form_start, submit, invalid, done, error
  *   id       a random number for one page view, so the steps of one visit can be counted together
@@ -15,7 +15,12 @@
  *   partner  the marketing partner's name from the page address (?partner=nawy)
  *   src      utm_source from the address, else the site the visitor came from, else "direct"
  *   app      the app the page was opened inside, when it says so (instagram, facebook, linkedin, ...)
+ *   v        an anonymous number for one visitor on one day, so that somebody who opens the link five times
+ *            counts as five opens but one visitor. It is a one-way scramble of the day, the connection's
+ *            address and the browser; the address itself is never written down, and the number changes daily.
  */
+
+const crypto = require('crypto');
 
 const { allowedOrigin } = require('../lib/origin');
 
@@ -36,6 +41,13 @@ function appOf(ua) {
   if (/WhatsApp/i.test(ua)) return 'whatsapp';
   if (/Twitter/i.test(ua)) return 'x';
   return 'browser';
+}
+
+function visitorOf(req, ua) {
+  const ip = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+  const day = new Date(Date.now() + 4 * 3600 * 1000).toISOString().slice(0, 10); /* the day in Dubai */
+  const salt = process.env.CRM_API_KEY || 'aldar-open-house';
+  return crypto.createHash('sha256').update([day, ip, ua, salt].join('|')).digest('hex').slice(0, 10);
 }
 
 const hits = new Map();
@@ -74,7 +86,8 @@ module.exports = function handler(req, res) {
     ' partner=' + clean(b.p, 40) +
     ' src=' + clean(b.src, 60) +
     ' app=' + appOf(ua) +
-    ' device=' + (/Mobi|Android|iPhone/i.test(ua) ? 'phone' : 'computer'));
+    ' device=' + (/Mobi|Android|iPhone/i.test(ua) ? 'phone' : 'computer') +
+    ' v=' + visitorOf(req, ua));
   return res.status(204).end();
 };
 
