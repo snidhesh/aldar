@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>All Doors Open | Aldar Open House RSVP</title>
-<meta name="description" content="All Doors Open: an Aldar and BlackOak open house. Saturday 12 December 2026, 10am to 6pm, Aldar Sales Centre, Dubai. Complimentary entry, RSVP required.">
+<meta name="description" content="All Doors Open, the Aldar and BlackOak open house: explore Aldar homes in Abu Dhabi, Dubai and Egypt in one place. Saturday 12 December 2026, 10am to 6pm, Aldar Sales Centre, Dubai. Complimentary entry, RSVP required.">
 <meta name="theme-color" content="#172b28">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="BlackOak Real Estate">
 <meta property="og:url" content="https://www.blackoak-re.com/aldar-openhouse/">
 <meta property="og:title" content="All Doors Open | Aldar Open House, Sat 12 December, Dubai">
-<meta property="og:description" content="One day only, with exclusive event offers. Saturday 12 December, 10am to 6pm, Aldar Sales Centre, Dubai. Complimentary entry. RSVP now.">
+<meta property="og:description" content="Explore Aldar homes in Abu Dhabi, Dubai and Egypt, all in one place. Saturday 12 December, 10am to 6pm, Aldar Sales Centre, Dubai. Complimentary entry, with offers revealed on the day. RSVP now.">
 <!-- The preview picture shown when the link is shared. Link previews need a full address, so this one is not relative. -->
-<meta property="og:image" content="https://www.blackoak-re.com/aldar-openhouse/img/share.jpg">
+<meta property="og:image" content="https://www.blackoak-re.com/aldar-openhouse/img/share-2.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -373,6 +373,9 @@ body { background-color: var(--green); background-image: var(--texture); backgro
 @media (max-height: 760px) and (min-width: 521px) { .splash .splash-inner { gap: 18px; } .splash h2 { font-size: clamp(44px, 7.5vw, 92px); } }
 
 .invite .rsvp-jump { width: auto; padding: 16px 48px; justify-self: center; }
+.expect { list-style: none; margin: -12px 0 0; padding: 0; display: grid; justify-items: center; max-width: 34ch; font-size: 14.5px; line-height: 1.45; color: var(--ivory); }
+.expect li { padding: 10px 6px; text-wrap: balance; }
+.expect li + li { border-top: 1px solid rgba(205,185,143,0.3); }
 .invite-tag { margin: -18px 0 0; font-family: var(--font-display); font-style: italic; font-size: clamp(17px, 2vw, 22px); line-height: 1.4; color: var(--mist); text-wrap: balance; }
 
 
@@ -803,39 +806,43 @@ body.cel-on { overflow: hidden; }
   letter-spacing: 0.26em; text-indent: 0.26em; text-transform: uppercase; white-space: nowrap; color: var(--champagne);
 }
 .p-eyebrow strong { font-weight: 700; }
-.p-kicker { left: 0; right: 0; top: 47cqw; font-family: var(--font-display); font-weight: 400; font-size: 3.9cqw; line-height: 1; color: var(--champagne); }
+.p-kicker { left: 0; right: 0; top: 46cqw; font-family: var(--font-display); font-weight: 400; font-size: 3.9cqw; line-height: 1; color: var(--champagne); }
 .splash .p-title {
-  left: 0; right: 0; top: 54.2cqw; font-family: var(--font-display); font-weight: 400; font-size: 12.3cqw; line-height: 0.858;
+  left: 0; right: 0; top: 53cqw; font-family: var(--font-display); font-weight: 400; font-size: 12.3cqw; line-height: 0.858;
   letter-spacing: -0.03em; color: #fff;
 }
 .splash .p-title span, .splash .p-title em { display: block; }
 .splash .p-title em { font-style: italic; font-size: 0.92em; line-height: 0.933; letter-spacing: -0.02em; color: var(--champagne); }
+/* One sentence saying what the event is, for a visitor who has never heard of it. */
+.p-about {
+  left: 0; right: 0; top: 76.9cqw; font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: 3.35cqw; line-height: 4.1cqw; color: var(--ivory);
+}
 .p-tag {
-  left: 0; right: 0; top: 80.2cqw; font-family: var(--font-body); font-weight: 300; font-size: max(2.3cqw, 9.2px); line-height: 3.2cqw;
+  left: 0; right: 0; top: 87.2cqw; font-family: var(--font-body); font-weight: 300; font-size: max(2.3cqw, 9.2px); line-height: 3.1cqw;
   letter-spacing: 0.24em; text-indent: 0.24em; text-transform: uppercase; color: var(--ivory);
 }
 .p-tag strong { font-weight: 500; }
-.p-offer { left: 24.8cqw; top: 91.4cqw; width: 50.4cqw; display: grid; overflow: hidden; }
+.p-offer { left: 19cqw; top: 97.2cqw; width: 62cqw; display: grid; overflow: hidden; }
 .p-offer-tag {
-  height: 6cqw; display: grid; place-items: center; background: var(--champagne); color: #14261f;
+  height: 5.4cqw; display: grid; place-items: center; background: var(--champagne); color: #14261f;
   font-family: var(--font-body); font-weight: 400; font-size: max(2.1cqw, 8.6px); letter-spacing: 0.28em; text-indent: 0.28em; text-transform: uppercase;
 }
 .p-offer-text {
-  height: 8.2cqw; display: grid; place-items: center; border: 1px solid var(--champagne); border-top: 0;
-  font-family: var(--font-display); font-weight: 400; font-size: 3.9cqw; color: #fff;
+  height: 7.6cqw; display: grid; place-items: center; border: 1px solid var(--champagne); border-top: 0;
+  font-family: var(--font-display); font-weight: 400; font-size: 3.7cqw; color: #fff;
 }
 /* The RSVP button is the main action on the opening screen; the door below it opens the full invitation. */
 .p-rsvp {
-  left: 27cqw; top: 124.3cqw; width: 46cqw; height: 8.4cqw; padding: 0; cursor: pointer;
+  left: 27cqw; top: 126cqw; width: 46cqw; height: 8.2cqw; padding: 0; cursor: pointer;
   font-family: var(--font-body); font-weight: 500; font-size: max(2.5cqw, 10.5px); letter-spacing: 0.32em; text-indent: 0.32em; text-transform: uppercase;
   background: var(--champagne); color: #14261f; border: 1px solid var(--champagne); transition: background .2s ease, color .2s ease;
 }
 .p-rsvp:hover { background: rgba(10,25,21,0.55); color: var(--champagne); }
 .p-rsvp:focus-visible { outline: 2px solid var(--ivory); outline-offset: 3px; }
-.poster .enter { position: absolute; left: 42.5cqw; top: 135.8cqw; width: 15cqw; height: 24cqw; margin: 0; }
+.poster .enter { position: absolute; left: 42.8cqw; top: 137cqw; width: 14.4cqw; height: 23cqw; margin: 0; }
 .poster .enter .ri { width: 54%; height: auto; }
 .poster .enter .label { bottom: 11%; font-size: max(2.3cqw, 9.5px); letter-spacing: 0.26em; text-indent: 0.26em; }
-.poster .p-count { left: 0; right: 0; top: 110.8cqw; }
+.poster .p-count { left: 0; right: 0; top: 113.6cqw; }
 .poster .cd-unit { gap: 0.7cqw; padding: 0 3.3cqw; }
 .poster .p-count .cd-num { font-size: 5.3cqw; }
 .poster .cd-lbl { font-size: max(1.8cqw, 8px); letter-spacing: 0.28em; text-indent: 0.28em; }
@@ -924,10 +931,11 @@ body.cel-on { overflow: hidden; }
     <div class="poster-art" aria-hidden="true"></div>
     <img class="p-logo reveal d1" src="img/aldar-blackoak-logo.svg" alt="Aldar and BlackOak Real Estate">
     <p class="p-eyebrow reveal d1">An <strong>Aldar X BlackOak</strong> property experience</p>
-    <p class="p-kicker reveal d2">Saturday 12 December</p>
+    <p class="p-kicker reveal d2">Aldar Open House</p>
     <h2 id="splash-title" class="p-title reveal d2"><span>All Doors</span> <em>Open</em></h2>
-    <p class="p-tag reveal d3"><strong>Aldar Sales Centre, Dubai</strong><br>10am to 6pm &middot; Complimentary entry</p>
-    <p class="p-offer reveal d4"><span class="p-offer-tag">One day only</span><span class="p-offer-text">Exclusive Event Offers</span></p>
+    <p class="p-about reveal d3">Explore Aldar homes in Abu Dhabi,<br>Dubai and Egypt, all in one place</p>
+    <p class="p-tag reveal d3"><strong>Saturday 12 December</strong> &middot; 10am to 6pm<br>Aldar Sales Centre, Dubai</p>
+    <p class="p-offer reveal d4"><span class="p-offer-tag">One day only</span><span class="p-offer-text">Offers revealed at the event</span></p>
     <div class="countdown p-count reveal d4" data-countdown aria-live="off">
       <div class="cd-unit"><span class="cd-num" data-cd="d">00</span><span class="cd-lbl">Days</span></div>
       <div class="cd-unit"><span class="cd-num" data-cd="h">00</span><span class="cd-lbl">Hours</span></div>
@@ -963,6 +971,11 @@ body.cel-on { overflow: hidden; }
 
     <h1 id="title" tabindex="-1">All Doors <em>Open</em></h1>
     <p class="invite-tag">A day to discover where you could live next</p>
+    <ul class="expect" aria-label="What to expect">
+      <li>Aldar homes across Abu Dhabi, Dubai and Egypt, in one place</li>
+      <li>One-to-one time with a property advisor</li>
+      <li>Event offers, revealed on the day</li>
+    </ul>
 
     <button type="button" class="submit rsvp-jump" id="rsvp-jump">RSVP</button>
 
@@ -993,7 +1006,7 @@ body.cel-on { overflow: hidden; }
       </div>
     </div>
 
-    <p class="note"><span class="note-line">Attendance is complimentary, with a confirmed RSVP.</span><span class="note-line">Kindly respond so we can prepare your welcome and arrange a private consultation with a property advisor.</span></p>
+    <p class="note"><span class="note-line">Attendance is complimentary, with a confirmed RSVP.</span><span class="note-line">Event offers are announced to guests on the day.</span><span class="note-line">Kindly respond so we can prepare your welcome and arrange a private consultation with a property advisor.</span></p>
   </section>
 
   <section class="card" aria-labelledby="rsvp-title">
