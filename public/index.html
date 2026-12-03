@@ -1039,9 +1039,12 @@ body.cel-on { overflow: hidden; }
           </div>
         </div>
 
+        <!-- Short form: Number of guests, Where would you like to live, Residence of interest and Interested in
+             are hidden. To bring one back, remove "is-hidden" from it; the script only sends answers to questions
+             that are shown. -->
         <div id="attending-fields" style="display:grid;gap:22px">
           <div class="row">
-            <div class="field">
+            <div class="field is-hidden">
               <label class="lbl" for="guests">Number of guests</label>
               <select id="guests" name="guests">
                 <option value="1">Just me</option>
@@ -1050,7 +1053,7 @@ body.cel-on { overflow: hidden; }
                 <option value="4">4 guests</option>
               </select>
             </div>
-            <div class="field">
+            <div class="field" style="grid-column:1 / -1">
               <label class="lbl" for="arrival">Preferred arrival</label>
               <select id="arrival" name="arrival">
                 <option value="10am-1pm">10am-1pm</option>
@@ -1060,7 +1063,7 @@ body.cel-on { overflow: hidden; }
             </div>
           </div>
 
-          <fieldset>
+          <fieldset class="is-hidden">
             <legend>Where would you like to live?</legend>
             <div class="chips">
               <label class="chip"><input type="radio" id="loc-ad" name="location" value="Abu Dhabi"><span>Abu Dhabi</span></label>
@@ -1070,7 +1073,7 @@ body.cel-on { overflow: hidden; }
             </div>
           </fieldset>
 
-          <fieldset>
+          <fieldset class="is-hidden">
             <legend>Residence of interest</legend>
             <div class="chips">
               <label class="chip"><input type="checkbox" id="pt-apt" name="ptype" value="Apartment"><span>Apartment</span></label>
@@ -1080,7 +1083,7 @@ body.cel-on { overflow: hidden; }
             </div>
           </fieldset>
 
-          <div class="field">
+          <div class="field is-hidden">
               <label class="lbl" for="purpose">Interested in</label>
               <select id="purpose" name="purpose">
                 <option>Own residence</option>
@@ -1498,6 +1501,7 @@ document.querySelectorAll("[data-doors]").forEach(function (wrap) {
     document.getElementById("key-when").textContent = CONFIG.date + ", " + form.arrival.value.toLowerCase();
     document.getElementById("key-where").textContent = CONFIG.venue;
     document.getElementById("key-party").textContent = n === "1" ? "Admits one" : "Admits " + n;
+    document.getElementById("key-party").parentNode.classList.toggle("is-hidden", !form.guests || !!form.guests.closest(".is-hidden"));
   }
   form.addEventListener("input", function () { track("form_start"); });
   form.addEventListener("input", syncKey);
@@ -1521,6 +1525,9 @@ document.querySelectorAll("[data-doors]").forEach(function (wrap) {
   /* A number typed with its own country code ("+44 ..." or "0044 ...") is kept as typed. */
   function ownCode(raw) { return /^\s*(\+|00)\s*[1-9]/.test(raw); }
 
+  /* Whether a question is shown on the form (see the note above the hidden fields). */
+  function asked(el) { return !!el && !el.closest(".is-hidden"); }
+
   function collect() {
     var typed = form.phone.value.trim();
     var d = {
@@ -1534,11 +1541,13 @@ document.querySelectorAll("[data-doors]").forEach(function (wrap) {
       submittedAt: new Date().toISOString()
     };
     if (isAttending()) {
-      d.guests = form.guests.value;
+      /* A hidden question was never asked, so its default must not be recorded as the guest's answer. The one
+         exception is the location: "RSVP for this address" on a location sheet picks it for the guest. */
+      if (asked(form.guests)) d.guests = form.guests.value;
       d.arrival = form.arrival.value;
-      d.location = form.location.value;
-      d.propertyTypes = Array.prototype.map.call(form.querySelectorAll('input[name="ptype"]:checked'), function (c) { return c.value; });
-      d.purpose = form.purpose.value;
+      if (asked(form.location[0]) || window.__interest) d.location = form.location.value;
+      if (asked(form.querySelector('input[name="ptype"]'))) d.propertyTypes = Array.prototype.map.call(form.querySelectorAll('input[name="ptype"]:checked'), function (c) { return c.value; });
+      if (asked(form.purpose)) d.purpose = form.purpose.value;
     }
     d.consent = form.consent.checked;
     d.hp = form.hp.value;
