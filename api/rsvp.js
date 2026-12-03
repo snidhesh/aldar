@@ -21,6 +21,10 @@
  * An agent's invite link is the page address with ?ref=<their code>. The page sends that code here and it
  * is passed on, so the guest's lead is assigned to that agent.
  *
+ * A marketing partner's link is the page address with ?partner=<their name>, for example ?partner=nawy. The
+ * CRM has no field for it, so it is written as the first line of what the CRM stores about the guest
+ * ("Partner: Nawy"), in both the guest's note and the lead's requirements, and in the function log.
+ *
  * The confirmation email needs RESEND_API_KEY; see lib/email.js. It is sent only once the guest has been
  * newly registered, and a failed email never fails the RSVP.
  *
@@ -55,8 +59,13 @@ function cut(v, max) {
  * which the event's guest list shows under the guest's name, and as the lead's requirements. Location and
  * residence type are also sent in their own fields, where the CRM can filter on them.
  */
+function partnerName(slug) {
+  return String(slug || '').split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ');
+}
+
 function toCrmPayload(lead) {
   const answers = [];
+  if (lead.partner) answers.push('Partner: ' + partnerName(lead.partner));
   answers.push('Guests: ' + lead.guests);
   if (lead.arrival) answers.push('Preferred arrival: ' + lead.arrival);
   if (lead.location) answers.push('Would like to live in: ' + lead.location);
@@ -138,8 +147,9 @@ function text(v, max) {
  *   discarded    taken for a bot: shown a thank-you, stored nowhere
  *   invalid, blocked, rate-limited, full, closed, refused, failed, not-stored (no CRM connected)
  */
-function note(outcome, detail, ref) {
-  console.log('[rsvp] outcome=' + outcome + (detail ? ' detail=' + detail : '') + ' ref=' + (ref || '-'));
+function note(outcome, detail, lead) {
+  const who = lead || {};
+  console.log('[rsvp] outcome=' + outcome + (detail ? ' detail=' + detail : '') + ' ref=' + (who.ref || '-') + ' partner=' + (who.partner || '-'));
 }
 
 const hits = new Map();
@@ -171,6 +181,8 @@ function parseLead(body) {
     pageUrl: text(b.pageUrl, 300),
     /* The inviting agent's code from the page address. Anything that is not a plain code is dropped. */
     ref: /^[a-z0-9-]{1,120}$/.test(text(b.ref, 200).toLowerCase()) ? text(b.ref, 200).toLowerCase() : '',
+    /* The marketing partner's name from the page address. Anything that is not a plain name is dropped. */
+    partner: /^[a-z0-9-]{1,40}$/.test(text(b.partner, 60).toLowerCase()) ? text(b.partner, 60).toLowerCase() : '',
     utm: {},
     submittedAt: new Date().toISOString()
   };
@@ -221,7 +233,7 @@ module.exports = async function handler(req, res) {
     note('invalid', parsed.error.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''));
     return res.status(400).json({ ok: false, error: parsed.error });
   }
-  const ref = parsed.lead.ref;
+  const who = parsed.lead;
 
   /* Once the guest is registered, email them. The result is reported but never turns a good RSVP into an error.
      A repeat registration gets the same thank-you without a second email, so the form cannot be used to
@@ -240,7 +252,7 @@ module.exports = async function handler(req, res) {
   }
 
   const url = process.env.CRM_API_URL;
-  if (!url) { note('not-stored', 'no-crm-connected', ref); return finish(false, true); }
+  if (!url) { note('not-stored', 'no-crm-connected', who); return finish(false, true); }
 
   const fail = (status, error) => res.status(status).json({ ok: false, error: error });
   const tryAgain = 'We could not record your RSVP. Please try again.';
@@ -254,32 +266,32 @@ module.exports = async function handler(req, res) {
 
   switch (answer.status) {
     case 201:
-      note('registered', '', ref);
+      note('registered', '', who);
       return finish(true, true);
     case 200:
-      note('repeat', 'phone-already-registered', ref);
+      note('repeat', 'phone-already-registered', who);
       return finish(true, false);
     case 409:
-      if (answer.code === 'registration_full') { note('full', '', ref); return fail(409, 'Registration for this event is now full.'); }
-      if (answer.code === 'registration_closed') { note('closed', '', ref); return fail(409, 'Registration for this event has closed.'); }
+      if (answer.code === 'registration_full') { note('full', '', who); return fail(409, 'Registration for this event is now full.'); }
+      if (answer.code === 'registration_closed') { note('closed', '', who); return fail(409, 'Registration for this event has closed.'); }
       break;
     case 400:
       /* The fields were checked above; what is left for the CRM to refuse is a number it cannot place. */
-      note('refused', 'crm-did-not-accept-the-fields', ref);
+      note('refused', 'crm-did-not-accept-the-fields', who);
       return fail(400, 'Please check your mobile number and try again.');
     case 429:
     case 503:
-      note('failed', 'crm-busy', ref);
+      note('failed', 'crm-busy', who);
       return fail(503, 'The page is busy right now. Please try again in a minute.');
     case 401:
     case 403:
-      note('failed', 'crm-refused-the-key', ref);
+      note('failed', 'crm-refused-the-key', who);
       console.error('CRM refused the registration key: status ' + answer.status + '. Check CRM_API_KEY, and that the key was not regenerated or revoked.');
       return fail(502, tryAgain);
     default:
       break;
   }
-  note('failed', 'crm-status-' + answer.status, ref);
+  note('failed', 'crm-status-' + answer.status, who);
   console.error('CRM did not accept the RSVP: ' + (answer.problem || 'status ' + answer.status + (answer.code ? ' (' + answer.code + ')' : '')));
   return fail(502, tryAgain);
 };

@@ -7,11 +7,12 @@
  *
  * and count the "[funnel]" lines by step. Each line looks like:
  *
- *   [funnel] step=view detail=opening id=k3j2x9qa ref=- src=instagram app=instagram device=phone
+ *   [funnel] step=view detail=opening id=k3j2x9qa ref=- partner=nawy src=instagram app=instagram device=phone
  *
  *   step     view, enter, rsvp_click, door, form_start, submit, invalid, done, error
  *   id       a random number for one page view, so the steps of one visit can be counted together
  *   ref      the inviting agent's code from the page address (?ref=...)
+ *   partner  the marketing partner's name from the page address (?partner=nawy)
  *   src      utm_source from the address, else the site the visitor came from, else "direct"
  *   app      the app the page was opened inside, when it says so (instagram, facebook, linkedin, ...)
  */
@@ -70,6 +71,7 @@ module.exports = function handler(req, res) {
     ' detail=' + clean(b.d, 60) +
     ' id=' + clean(b.id, 12) +
     ' ref=' + clean(b.ref, 60) +
+    ' partner=' + clean(b.p, 40) +
     ' src=' + clean(b.src, 60) +
     ' app=' + appOf(ua) +
     ' device=' + (/Mobi|Android|iPhone/i.test(ua) ? 'phone' : 'computer'));
