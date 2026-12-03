@@ -31,6 +31,7 @@
 
 const { buildIcs } = require('../lib/ics');
 const { sendConfirmation } = require('../lib/email');
+const { allowedOrigin } = require('../lib/origin');
 
 const LOCATIONS = ['Abu Dhabi', 'Dubai', 'Egypt', 'Open to all'];
 const ARRIVALS = ['10am-1pm', '1pm-3pm', '3pm-6pm'];
@@ -129,19 +130,15 @@ function text(v, max) {
  * These checks are deliberately simple: same-site requests only, a short minimum time on the page, and a
  * per-visitor rate limit (best effort: it is kept in memory, per server instance).
  */
-function hostOf(u) {
-  try { return new URL(u).host.toLowerCase(); } catch (e) { return ''; }
-}
-
-const MAIN_SITE_HOSTS = ['blackoak-re.com', 'www.blackoak-re.com'];
-
-function allowedOrigin(req) {
-  const from = hostOf(req.headers.origin || '') || hostOf(req.headers.referer || '');
-  if (!from) return false;
-  if (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(from)) return true;
-  const own = String(req.headers['x-forwarded-host'] || req.headers.host || '').toLowerCase();
-  if (from === own || MAIN_SITE_HOSTS.indexOf(from) >= 0) return true;
-  return String(process.env.ALLOWED_ORIGINS || '').split(',').some((o) => hostOf(o.trim()) === from);
+/*
+ * One line in the function log for every submission, saying what became of it, so that "the page said thank you"
+ * and "the guest is in the CRM" can always be told apart afterwards. No names, numbers or emails are written.
+ *   registered   new guest, stored in the CRM          repeat      this phone was already registered
+ *   discarded    taken for a bot: shown a thank-you, stored nowhere
+ *   invalid, blocked, rate-limited, full, closed, refused, failed, not-stored (no CRM connected)
+ */
+function note(outcome, detail, ref) {
+  console.log('[rsvp] outcome=' + outcome + (detail ? ' detail=' + detail : '') + ' ref=' + (ref || '-'));
 }
 
 const hits = new Map();
@@ -201,18 +198,29 @@ module.exports = async function handler(req, res) {
     try { body = JSON.parse(body); } catch (e) { body = null; }
   }
 
-  if (!allowedOrigin(req)) return res.status(403).json({ ok: false, error: 'This form can only be sent from the event page.' });
-  if (rateLimited(req)) return res.status(429).json({ ok: false, error: 'Too many attempts. Please wait a minute and try again.' });
+  if (!allowedOrigin(req)) {
+    note('blocked', 'other-site');
+    return res.status(403).json({ ok: false, error: 'This form can only be sent from the event page.' });
+  }
+  if (rateLimited(req)) {
+    note('rate-limited');
+    return res.status(429).json({ ok: false, error: 'Too many attempts. Please wait a minute and try again.' });
+  }
 
   /* Bots: real visitors never fill the hidden "hp" field, and never submit within two seconds of the page loading.
      Pretend it worked. A missing time is allowed, so a page left open from before this check existed still works. */
   const tooFast = !!body && typeof body.elapsed === 'number' && body.elapsed < 2000;
   if ((body && typeof body.hp === 'string' && body.hp.trim()) || tooFast) {
+    note('discarded', tooFast ? 'sent-within-2-seconds' : 'hidden-field-filled');
     return res.status(200).json({ ok: true, delivered: true, emailed: false });
   }
 
   const parsed = parseLead(body);
-  if (parsed.error) return res.status(400).json({ ok: false, error: parsed.error });
+  if (parsed.error) {
+    note('invalid', parsed.error.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, ''));
+    return res.status(400).json({ ok: false, error: parsed.error });
+  }
+  const ref = parsed.lead.ref;
 
   /* Once the guest is registered, email them. The result is reported but never turns a good RSVP into an error.
      A repeat registration gets the same thank-you without a second email, so the form cannot be used to
@@ -231,7 +239,7 @@ module.exports = async function handler(req, res) {
   }
 
   const url = process.env.CRM_API_URL;
-  if (!url) return finish(false, true);
+  if (!url) { note('not-stored', 'no-crm-connected', ref); return finish(false, true); }
 
   const fail = (status, error) => res.status(status).json({ ok: false, error: error });
   const tryAgain = 'We could not record your RSVP. Please try again.';
@@ -245,26 +253,32 @@ module.exports = async function handler(req, res) {
 
   switch (answer.status) {
     case 201:
+      note('registered', '', ref);
       return finish(true, true);
     case 200:
+      note('repeat', 'phone-already-registered', ref);
       return finish(true, false);
     case 409:
-      if (answer.code === 'registration_full') return fail(409, 'Registration for this event is now full.');
-      if (answer.code === 'registration_closed') return fail(409, 'Registration for this event has closed.');
+      if (answer.code === 'registration_full') { note('full', '', ref); return fail(409, 'Registration for this event is now full.'); }
+      if (answer.code === 'registration_closed') { note('closed', '', ref); return fail(409, 'Registration for this event has closed.'); }
       break;
     case 400:
       /* The fields were checked above; what is left for the CRM to refuse is a number it cannot place. */
+      note('refused', 'crm-did-not-accept-the-fields', ref);
       return fail(400, 'Please check your mobile number and try again.');
     case 429:
     case 503:
+      note('failed', 'crm-busy', ref);
       return fail(503, 'The page is busy right now. Please try again in a minute.');
     case 401:
     case 403:
+      note('failed', 'crm-refused-the-key', ref);
       console.error('CRM refused the registration key: status ' + answer.status + '. Check CRM_API_KEY, and that the key was not regenerated or revoked.');
       return fail(502, tryAgain);
     default:
       break;
   }
+  note('failed', 'crm-status-' + answer.status, ref);
   console.error('CRM did not accept the RSVP: ' + (answer.problem || 'status ' + answer.status + (answer.code ? ' (' + answer.code + ')' : '')));
   return fail(502, tryAgain);
 };
