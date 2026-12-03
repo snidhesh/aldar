@@ -93,10 +93,11 @@ function crmHeaders() {
 /*
  * The mobile number in international form, or '' when it cannot be one.
  *
- * The form shows a fixed +971 and the guest types the rest, so what arrives is "+971 " followed by whatever
- * was typed. People type the leading 0 ("050 123 4567"), repeat the country code, or type a number from
- * another country with its own "+". Sent on as it is, the first two would be stored as a different, wrong
- * number: reminders would not reach the guest, and the one-registration-per-phone rule would not see a repeat.
+ * The form has a country-code picker (the UAE by default) and the guest types the rest, so what arrives is
+ * the chosen code, a space, and whatever was typed. People type the leading 0 ("050 123 4567"), repeat the
+ * country code, or type a number from another country with its own "+" after leaving the picker on +971.
+ * Sent on as it is, a UAE number typed those ways would be stored as a different, wrong number: reminders
+ * would not reach the guest, and the one-registration-per-phone rule would not see a repeat.
  */
 function normalisePhone(raw) {
   let v = String(raw || '').trim();
